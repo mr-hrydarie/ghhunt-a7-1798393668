@@ -1,0 +1,28 @@
+name: a7-hunt7
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Artifact and run-log authz with contents-only GITHUB_TOKEN
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SELF_REPO: mr-hrydarie/ghhunt-a7-1798393668
+        run: |
+          set +e
+          echo "A7_EPOCH=1798393668"
+          echo "=== download self artifact 17990747925 zip with GH_TOKEN (contents: read only) ==="
+          code=$(curl -sS -D /tmp/h.txt -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$SELF_REPO/actions/artifacts/17990747925/zip")
+          echo "HTTP_STATUS=$code"
+          grep -i '^location:' /tmp/h.txt | sed -E 's#(https?://[^/]+).*#\1#'
+          echo "=== download self run 52147983176 logs with GH_TOKEN (contents: read only) ==="
+          code=$(curl -sS -o /tmp/l.txt -w "%{http_code}" -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$SELF_REPO/actions/runs/52147983176/logs")
+          echo "HTTP_STATUS=$code"
+          head -c 300 /tmp/l.txt; echo
+          echo "=== list self workflow runs with GH_TOKEN (contents: read only) ==="
+          code=$(curl -sS -o /tmp/r.json -w "%{http_code}" -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$SELF_REPO/actions/runs?per_page=1")
+          echo "HTTP_STATUS=$code"
+          head -c 200 /tmp/r.json; echo
