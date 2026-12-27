@@ -1,0 +1,25 @@
+name: a7-hunt4
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: GraphQL node-id and search cross-repo authz with GITHUB_TOKEN
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          echo "A7_EPOCH=1798393668"
+          echo "=== GraphQL node(id) self + victim with GITHUB_TOKEN ==="
+          curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" -d '{"query":"query { self: node(id: \"R_kgDOWj7-RQ\") { ... on Repository { name isPrivate viewerPermission } } victim: node(id: \"R_kgDOWj7-jQ\") { ... on Repository { name isPrivate viewerPermission } } }"}' https://api.github.com/graphql
+          echo
+          echo "=== GraphQL search repo: victim with GITHUB_TOKEN ==="
+          curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" -d '{"query":"query { search(query: \"repo:mr-hrydarie/ghhunt-a7-victim-1798393668\", type: REPOSITORY) { repositoryCount } }"}' https://api.github.com/graphql
+          echo
+          echo "=== REST victim repo with GITHUB_TOKEN ==="
+          code=$(curl -sS -o /tmp/v.json -w "%{http_code}" -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/mr-hrydarie/ghhunt-a7-victim-1798393668)
+          echo "HTTP_STATUS=$code"
+          cat /tmp/v.json; echo
