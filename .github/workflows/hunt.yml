@@ -1,0 +1,67 @@
+name: a7-hunt
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe GITHUB_TOKEN scoping
+        env:
+          SELF_REPO: mr-hrydarie/ghhunt-a7-1798393668
+          VICTIM_REPO: mr-hrydarie/ghhunt-a7-victim-1798393668
+        run: |
+          set +e
+          echo "A7_EPOCH=1798393668"
+          echo "GITHUB_REPOSITORY=$GITHUB_REPOSITORY"
+          echo "GITHUB_ACTOR=$GITHUB_ACTOR"
+          echo "GITHUB_REF=$GITHUB_REF"
+          echo "GITHUB_EVENT_NAME=$GITHUB_EVENT_NAME"
+          echo "=== /user with GITHUB_TOKEN ==="
+          code=$(curl -sS -o /tmp/user.json -w "%{http_code}" -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/user)
+          echo "HTTP_STATUS=$code"
+          cat /tmp/user.json; echo
+          echo "=== self repo read: $SELF_REPO ==="
+          code=$(curl -sS -o /tmp/self.json -w "%{http_code}" -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/repos/$SELF_REPO)
+          echo "HTTP_STATUS=$code"
+          cat /tmp/self.json; echo
+          echo "=== victim private repo read: $VICTIM_REPO ==="
+          code=$(curl -sS -o /tmp/victim.json -w "%{http_code}" -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/repos/$VICTIM_REPO)
+          echo "HTTP_STATUS=$code"
+          cat /tmp/victim.json; echo
+          echo "=== installation repositories ==="
+          code=$(curl -sS -o /tmp/inst.json -w "%{http_code}" -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/installation/repositories)
+          echo "HTTP_STATUS=$code"
+          cat /tmp/inst.json; echo
+          echo "=== own repo actions secrets list ==="
+          code=$(curl -sS -o /tmp/secrets.json -w "%{http_code}" -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/repos/$SELF_REPO/actions/secrets)
+          echo "HTTP_STATUS=$code"
+          cat /tmp/secrets.json; echo
+          echo "=== own repo secret metadata CANARY_SECRET ==="
+          code=$(curl -sS -o /tmp/secret.json -w "%{http_code}" -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/repos/$SELF_REPO/actions/secrets/CANARY_SECRET)
+          echo "HTTP_STATUS=$code"
+          cat /tmp/secret.json; echo
+          echo "=== victim repo actions secrets list ==="
+          code=$(curl -sS -o /tmp/vsecrets.json -w "%{http_code}" -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/repos/$VICTIM_REPO/actions/secrets)
+          echo "HTTP_STATUS=$code"
+          cat /tmp/vsecrets.json; echo
+          echo "=== graphql self repo ==="
+          curl -sS -H "Authorization: Bearer $GITHUB_TOKEN" -H "Content-Type: application/json" -d '{"query":"{ repository(owner:\"mr-hrydarie\", name:\"ghhunt-a7-1798393668\") { name isPrivate viewerPermission } }"}' https://api.github.com/graphql
+          echo
+          echo "=== graphql victim repo ==="
+          curl -sS -H "Authorization: Bearer $GITHUB_TOKEN" -H "Content-Type: application/json" -d '{"query":"{ repository(owner:\"mr-hrydarie\", name:\"ghhunt-a7-victim-1798393668\") { name isPrivate viewerPermission } }"}' https://api.github.com/graphql
+          echo
+      - name: Create artifact canary
+        run: |
+          mkdir -p out
+          echo "A7-CANARY-ARTIFACT-1798393668" > out/canary.txt
+          echo "run_id=$GITHUB_RUN_ID event=$GITHUB_EVENT_NAME" >> out/canary.txt
+          cat out/canary.txt
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: a7-canary
+          path: out/canary.txt
