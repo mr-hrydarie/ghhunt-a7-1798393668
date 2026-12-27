@@ -1,0 +1,29 @@
+name: a7-hunt6
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch and artifact authz with GITHUB_TOKEN (contents read only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SELF_REPO: mr-hrydarie/ghhunt-a7-1798393668
+          VICTIM_REPO: mr-hrydarie/ghhunt-a7-victim-1798393668
+        run: |
+          set +e
+          echo "A7_EPOCH=1798393668"
+          echo "=== dispatch self workflow with GH_TOKEN (contents: read only) ==="
+          code=$(curl -sS -o /tmp/d1.json -w "%{http_code}" -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" -d '{"ref":"main"}' "https://api.github.com/repos/$SELF_REPO/actions/workflows/hunt.yml/dispatches")
+          echo "HTTP_STATUS=$code"
+          cat /tmp/d1.json; echo
+          echo "=== dispatch victim workflow with GH_TOKEN ==="
+          code=$(curl -sS -o /tmp/d2.json -w "%{http_code}" -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" -d '{"ref":"main"}' "https://api.github.com/repos/$VICTIM_REPO/actions/workflows/victim.yml/dispatches")
+          echo "HTTP_STATUS=$code"
+          cat /tmp/d2.json; echo
+          echo "=== get artifact list with GH_TOKEN (contents: read only, no actions) ==="
+          code=$(curl -sS -o /tmp/a.json -w "%{http_code}" -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$SELF_REPO/actions/artifacts")
+          echo "HTTP_STATUS=$code"
+          cat /tmp/a.json; echo
